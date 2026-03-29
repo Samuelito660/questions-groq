@@ -1,15 +1,55 @@
 <?php
-$apikey ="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"; 
+
+$message = "";
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['query'])) {
+    $message = $_POST['query'];
+}
+
+$apiKey = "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";
+
 $url = "https://api.groq.com/openai/v1/chat/completions";
 
-Array
-(
-    [model] =>
-    [messages]
+$data = [
+    "model" => "llama-3.3-70b-versatile",
+    "messages" => [
+        [
+            "role" => "system",
+            "content" => "Sei un assistente utile e conciso che rispone in italiano."
+        ],
+        [
+            "role" => "user",   
+            "content" => "$message"
+        ],
+    ],
+    "temperature" => 0
 
-)
+];
+
+$ch = curl_init($url);
+
+curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+curl_setopt($ch, CURLOPT_POST, true);
+
+curl_setopt($ch, CURLOPT_HTTPHEADER, [
+    "Content-Type: application/json",
+    "Authorization: Bearer " . $apiKey
+]);
+
+curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+
+$response = curl_exec($ch);
+
+if (curl_errno($ch)) {
+    echo "Errore cURL: " . curl_error($ch);
+    exit;
+}
+
+curl_close($ch);
+
+$result = json_decode($response, true);
 
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en">
@@ -19,11 +59,31 @@ Array
     <title>Document</title>
 </head>
 <body>
+    <h1>A Weeeeee!</h1>
+    <p>Chiedi quello che vuoi!!</p>
 
     <form method = "POST">
-        <input type="text" required>
+        <input type="text" name="query" placeholder="Inserisci la tua domanda...">
         <button type="submit">Submit</button>
     </form>
+
+    <h2>Risposta:</h2>
+    <p>
+        <?php
+        if(isset($_POST['query'])) {
+            echo "Hai chiesto: " . htmlspecialchars($_POST['query']) . "<br><br>    ";
+        }else {
+            echo "Inserisci una domanda per ricevere una risposta.<br>";
+        }   
+
+        if (isset($result['choices'][0]['message']['content'])) {
+            echo nl2br(htmlspecialchars($result['choices'][0]['message']['content']));
+        } else {
+            echo "Nessuna risposta ricevuta.";
+        }
+        ?>
+    </p>
+    
     
 </body>
 </html>
